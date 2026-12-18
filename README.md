@@ -28,7 +28,7 @@ Outside work I build apps, tools and a blog under [MJNLAB](https://github.com/mj
 
 <br>
 
-<samp>where the commits went</samp>
+<samp>where the work went</samp>
 
 <img src="./assets/split.svg" width="100%" alt="Share of commits: mjnlab and personal"/>
 

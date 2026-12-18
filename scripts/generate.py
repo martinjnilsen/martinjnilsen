@@ -42,11 +42,8 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
         totalContributions
         weeks { contributionDays { contributionCount date weekday } }
       }
-      commitContributionsByRepository(maxRepositories: 100) {
-        repository { owner { login } }
-        contributions { totalCount }
-      }
     }
+    WINDOWS
     repositories(first: 100, isFork: false,
                  ownerAffiliations: [OWNER, ORGANIZATION_MEMBER]) {
       nodes {
@@ -61,11 +58,27 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 """
 
 
+# The split counts days with commits per owner. GitHub returns one contribution
+# per repo per day, capped per request, so the year is asked for in 30-day windows.
+WINDOW = """w{i}: contributionsCollection(from: "{a}", to: "{b}") {{
+      commitContributionsByRepository(maxRepositories: 100) {{
+        repository {{ owner {{ login }} }}
+        contributions(first: 31) {{ nodes {{ occurredAt }} }}
+      }}
+    }}"""
+
+
 # ---------------------------------------------------------------- data
 
 def fetch(login, token):
     now = datetime.now(timezone.utc)
-    body = json.dumps({"query": QUERY, "variables": {
+    start, windows = now - timedelta(days=365), []
+    while start < now:
+        end = min(start + timedelta(days=30), now)
+        windows.append(WINDOW.format(i=len(windows), a=start.isoformat(), b=end.isoformat()))
+        start = end
+    query = QUERY.replace("WINDOWS", "\n    ".join(windows))
+    body = json.dumps({"query": query, "variables": {
         "login": login,
         "from": (now - timedelta(days=365)).isoformat(),
         "to": now.isoformat(),
@@ -85,10 +98,15 @@ def summarise(user, login, org, ignore):
     cal = cc["contributionCalendar"]
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
 
-    split = {org: 0, "personal": 0}
-    for c in cc["commitContributionsByRepository"]:
-        owner = c["repository"]["owner"]["login"].lower()
-        split[org if owner == org.lower() else "personal"] += c["contributions"]["totalCount"]
+    split = {org: set(), "personal": set()}
+    for key, window in user.items():
+        if not key.startswith("w"):
+            continue
+        for c in window["commitContributionsByRepository"]:
+            owner = c["repository"]["owner"]["login"].lower()
+            side = org if owner == org.lower() else "personal"
+            split[side].update(n["occurredAt"][:10] for n in c["contributions"]["nodes"])
+    split = {side: len(dates) for side, dates in split.items()}
 
     langs = {}
     for repo in user["repositories"]["nodes"]:
@@ -210,14 +228,15 @@ def draw_split(s, org):
     (a_name, a), (b_name, b) = s["split"].items()
     total = (a + b) or 1
     wa = round(W * a / total, 1)
-    pct = lambda v: f"{round(100 * v / total)}%"
+    pct = lambda v: f"{round(100 * v / total)}% · {v} day{'s' * (v != 1)}"
     bar = (f'<clipPath id="pill"><rect width="{W}" height="10" rx="5"/></clipPath>'
            f'<g clip-path="url(#pill)"><rect width="{W}" height="10" class="c2"/>'
            f'<rect width="{wa}" height="10" class="c4"/></g>')
-    return svg(52,
+    return svg(70,
         f'<g transform="translate(0 6)">{wipe("s", 10, 0.2, 1.1, bar)}</g>'
         + fade(0.5, text(0, 40, f"{a_name} {pct(a)}", "t", 11)
-                    + text(W, 40, f"{b_name} {pct(b)}", "t", 11, "end")))
+                    + text(W, 40, f"{b_name} {pct(b)}", "t", 11, "end")
+                    + text(0, 62, "days with at least one commit, last 12 months", "m", 10)))
 
 
 def draw_langs(s):
