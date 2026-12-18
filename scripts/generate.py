@@ -245,7 +245,10 @@ def draw_year(s):
         if d["date"].endswith("-01"):
             labels += text(x, 112, MONTHS[int(d["date"][5:7]) - 1], "m", 10)
     grid = "".join(f'<g class="c{i}" font-size="11">{c}</g>' for i, c in enumerate(cells) if c)
-    return svg(118, wipe("y", 118, 0.2, 1.6, grid + labels))
+    legend = text(W - 86, 134, "less", "m", 10, "end") + text(W, 134, "more", "m", 10, "end")
+    legend += "".join(f'<text x="{W - 80 + i * 10}" y="134" class="c{i}" font-size="11">{m}</text>'
+                      for i, m in enumerate(marks))
+    return svg(140, wipe("y", 140, 0.2, 1.6, grid + labels) + fade(1.6, legend))
 
 
 # ---------------------------------------------------------------- output
