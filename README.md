@@ -1,6 +1,6 @@
 <h1 align="center">Martin Johannes Nilsen</h1>
 <p align="center"><samp>software engineer · m.sc. computer science (data &amp; ai)</samp></p>
-<p align="center"><samp>currently doing ml for ocean science · builds things under <a href="https://github.com/mjnlab">mjnlab ↗</a></samp></p>
+<p align="center"><samp>ml for ocean science · builds things under <a href="https://github.com/mjnlab">mjnlab ↗</a></samp></p>
 <p align="center"><samp>
   <a href="https://me.mjnlab.com">portfolio ↗</a> ·
   <a href="https://blog.mjnlab.com">blog ↗</a> ·
@@ -16,9 +16,8 @@
 
 <samp>about</samp>
 
-Tech lead for AI initiatives in the Ocean Science R&D department, working on automated monitoring
-of maritime ecosystems and critical infrastructure. Outside work I build apps,
-tools and a blog under [MJNLAB ↗](https://github.com/mjnlab).
+Working on automated monitoring of maritime ecosystems and critical infrastructure.
+Outside work I build apps, tools and a blog under [MJNLAB ↗](https://github.com/mjnlab).
 
 <samp>highlights</samp>
 
