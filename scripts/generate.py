@@ -38,6 +38,9 @@ QUERY = """
 query($login: String!, $from: DateTime!, $to: DateTime!) {
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      restrictedContributionsCount
+      totalRepositoriesWithContributedCommits
       contributionCalendar {
         totalContributions
         weeks { contributionDays { contributionCount date weekday } }
@@ -62,8 +65,8 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 # per repo per day, capped per request, so the year is asked for in 30-day windows.
 WINDOW = """w{i}: contributionsCollection(from: "{a}", to: "{b}") {{
       commitContributionsByRepository(maxRepositories: 100) {{
-        repository {{ owner {{ login }} }}
-        contributions(first: 31) {{ nodes {{ occurredAt }} }}
+        repository {{ owner {{ login }} isPrivate }}
+        contributions(first: 31) {{ totalCount nodes {{ occurredAt }} }}
       }}
     }}"""
 
@@ -107,6 +110,15 @@ def summarise(user, login, org, ignore):
             side = org if owner == org.lower() else "personal"
             split[side].update(n["occurredAt"][:10] for n in c["contributions"]["nodes"])
     split = {side: len(dates) for side, dates in split.items()}
+    diag = {"commits_total": cc["totalCommitContributions"],
+            "restricted": cc["restrictedContributionsCount"],
+            "repos_with_commits": cc["totalRepositoriesWithContributedCommits"]}
+    for window in (v for k, v in user.items() if k.startswith("w")):
+        for c in window["commitContributionsByRepository"]:
+            owner = c["repository"]["owner"]["login"].lower()
+            side = org if owner == org.lower() else "personal"
+            key = f'{side}_{"private" if c["repository"]["isPrivate"] else "public"}'
+            diag[key] = diag.get(key, 0) + c["contributions"]["totalCount"]
 
     langs = {}
     for repo in user["repositories"]["nodes"]:
@@ -125,6 +137,7 @@ def summarise(user, login, org, ignore):
         "best": best,
         "streaks": streaks(days),
         "split": split,
+        "diag": diag,
         "langs": sorted(langs.items(), key=lambda kv: -kv[1])[:6],
     }
 
@@ -148,7 +161,8 @@ def streaks(days):
 
 
 def blog_posts(url, n=3):
-    with urllib.request.urlopen(url, timeout=20) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; readme-refresh)"})
+    with urllib.request.urlopen(req, timeout=20) as r:
         channel = ET.parse(r).getroot().find("channel")
     return [(i.findtext("title").strip(), i.findtext("link").strip(),
              parsedate_to_datetime(i.findtext("pubDate")))
@@ -301,6 +315,7 @@ def main():
     print(f"token: {env.get('TOKEN_SOURCE', 'unknown')}")
     print(f"contributions: {s['total']}, active days: {s['active']}, split in days: {s['split']}")
     print(f"languages: {[name for name, _ in s['langs']]}")
+    print(f"diagnostics: {s['diag']}")
     render(s, org)
     if env.get("FEED_URL"):
         try:
