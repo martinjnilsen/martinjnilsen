@@ -297,7 +297,11 @@ def main():
     env = os.environ
     login, org = env["GH_LOGIN"], env.get("GH_ORG", "mjnlab")
     ignore = {l.strip() for l in env.get("IGNORE_LANGS", "Jupyter Notebook").split(",") if l.strip()}
-    render(summarise(fetch(login, env["GH_TOKEN"]), login, org, ignore), org)
+    s = summarise(fetch(login, env["GH_TOKEN"]), login, org, ignore)
+    print(f"token: {env.get('TOKEN_SOURCE', 'unknown')}")
+    print(f"contributions: {s['total']}, active days: {s['active']}, split in days: {s['split']}")
+    print(f"languages: {[name for name, _ in s['langs']]}")
+    render(s, org)
     if env.get("FEED_URL"):
         try:
             write_blog(blog_posts(env["FEED_URL"]))

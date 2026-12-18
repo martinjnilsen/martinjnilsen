@@ -25,6 +25,7 @@ jobs:
         run: python3 scripts/generate.py
         env:
           GH_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          TOKEN_SOURCE: ${{ secrets.STATS_TOKEN != '' && 'STATS_TOKEN' || 'GITHUB_TOKEN (public data only)' }}
           GH_LOGIN: ${{ github.repository_owner }}
           GH_ORG: mjnlab
           FEED_URL: https://blog.mjnlab.com/feed/rss.xml
