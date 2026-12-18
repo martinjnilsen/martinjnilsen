@@ -306,7 +306,7 @@ def render(s, org):
         (ASSETS / f"{name}.svg").write_text(out)
 
 
-def report(s, token, verbose):
+def report(s, token, verbose, ignore):
     """One line by default; a table with VERBOSE. Actions logs can be public: counts only."""
     split = " / ".join(f"{k} {v}" for k, v in s["split"].items())
     print(f"{token} · {s['total']} contributions · {s['active']} active days · "
@@ -323,7 +323,7 @@ def report(s, token, verbose):
         ("split in days", split),
         ("streaks", f"current {s['streaks'][0][0]}, longest {s['streaks'][1][0]}"),
         ("busiest day", f"{s['best']['date']} ({s['best']['contributionCount']})"),
-        ("languages", ""),
+        ("languages", f"ignoring {', '.join(sorted(ignore)) or 'nothing'}"),
         *((f"  {n}", f"{100 * v / total:.1f}%") for n, v in s["langs"]),
     ]
     width = max(len(k) for k, _ in rows)
@@ -336,7 +336,7 @@ def main():
     ignore = {l.strip() for l in env.get("IGNORE_LANGS", "Jupyter Notebook").split(",") if l.strip()}
     user, token = fetch(login, env["GH_TOKEN"])
     s = summarise(user, login, org, ignore)
-    report(s, token, env.get("VERBOSE", "").lower() == "true")
+    report(s, token, env.get("VERBOSE", "").lower() == "true", ignore)
     render(s, org)
     if env.get("FEED_URL"):
         try:
