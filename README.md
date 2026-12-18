@@ -1,6 +1,6 @@
 <h1 align="center">Martin Johannes Nilsen</h1>
 <p align="center"><samp>software engineer · m.sc. computer science (data &amp; ai)</samp></p>
-<p align="center"><samp>ml for ocean science · builds things under <a href="https://github.com/mjnlab">mjnlab ↗</a></samp></p>
+<p align="center"><samp>work: ml for ocean science · projects: <a href="https://github.com/mjnlab">mjnlab ↗</a></samp></p>
 <p align="center"><samp>
   <a href="https://me.mjnlab.com">portfolio ↗</a> ·
   <a href="https://blog.mjnlab.com">blog ↗</a> ·
