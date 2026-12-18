@@ -252,7 +252,7 @@ def draw_year(s):
 
 def write_blog(posts):
     clean = lambda t: t.replace("[", "").replace("]", "")
-    block = "\n".join(f"- [{clean(t)}]({u}) <samp>{MONTHS[d.month - 1]} {d.year}</samp>"
+    block = "\n".join(f"- [{clean(t)} ↗]({u}) <samp>{MONTHS[d.month - 1]} {d.year}</samp>"
                       for t, u, d in posts)
     md = README.read_text()
     new = re.sub(r"(<!-- BLOG:START -->\n).*?(\n?<!-- BLOG:END -->)",
