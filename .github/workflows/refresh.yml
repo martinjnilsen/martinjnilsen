@@ -1,0 +1,39 @@
+name: refresh profile
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # daily, ~05:17 Oslo time
+  workflow_dispatch:
+  push:
+    branches: [main, "experiment/**"]
+    paths: [scripts/**, .github/workflows/refresh.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-profile
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Draw stats and fetch blog posts
+        run: python3 scripts/generate.py
+        env:
+          GH_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_LOGIN: ${{ github.repository_owner }}
+          GH_ORG: mjnlab
+          FEED_URL: https://blog.mjnlab.com/feed/rss.xml
+
+      - name: Commit if anything changed
+        run: |
+          git add assets README.md
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "refresh profile stats"
+          git push
