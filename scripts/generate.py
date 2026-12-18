@@ -36,6 +36,7 @@ CSS = (
 
 QUERY = """
 query($login: String!, $from: DateTime!, $to: DateTime!) {
+  viewer { login }
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions
@@ -91,8 +92,10 @@ def fetch(login, token):
         {"Authorization": f"bearer {token}", "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=30) as r:
         data = json.load(r)
+        scopes = r.headers.get("X-OAuth-Scopes") or "none (not a classic token)"
     if data.get("errors"):
         sys.exit(f"GraphQL error: {data['errors']}")
+    print(f"token belongs to: {data['data']['viewer']['login']}, scopes: {scopes}")
     return data["data"]["user"]
 
 
