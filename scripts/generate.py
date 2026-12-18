@@ -323,8 +323,9 @@ def report(s, token, verbose, ignore):
         ("split in days", split),
         ("streaks", f"current {s['streaks'][0][0]}, longest {s['streaks'][1][0]}"),
         ("busiest day", f"{s['best']['date']} ({s['best']['contributionCount']})"),
-        ("languages", f"ignoring {', '.join(sorted(ignore)) or 'nothing'}"),
+        ("languages", ""),
         *((f"  {n}", f"{100 * v / total:.1f}%") for n, v in s["langs"]),
+        ("  ignored", ", ".join(sorted(ignore)) or "nothing"),
     ]
     width = max(len(k) for k, _ in rows)
     print("\n".join(f"  {k.ljust(width)}  {v}" for k, v in rows))
