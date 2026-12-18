@@ -31,6 +31,7 @@ jobs:
           GH_ORG: mjnlab
           FEED_URL: https://blog.mjnlab.com/feed/rss.xml
           IGNORE_LANGS: ${{ vars.IGNORE_LANGS || 'Jupyter Notebook,Prolog' }}
+          VERBOSE: ${{ vars.VERBOSE || 'false' }}
 
       - name: Commit if anything changed
         run: |

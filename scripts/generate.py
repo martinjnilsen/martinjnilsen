@@ -7,6 +7,7 @@ Standard library only. Configured through environment variables:
   GH_ORG       the org whose work is counted separately, e.g. mjnlab
   FEED_URL     RSS feed for the "latest writing" block
   IGNORE_LANGS comma-separated languages to leave out of langs.svg
+  VERBOSE      "true" prints a diagnostics table (counts only, no repo names)
 """
 import json
 import os
@@ -39,6 +40,9 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
   viewer { login }
   user(login: $login) {
     contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      restrictedContributionsCount
+      totalRepositoriesWithContributedCommits
       contributionCalendar {
         totalContributions
         weeks { contributionDays { contributionCount date weekday } }
@@ -63,8 +67,8 @@ query($login: String!, $from: DateTime!, $to: DateTime!) {
 # per repo per day, capped per request, so the year is asked for in 30-day windows.
 WINDOW = """w{i}: contributionsCollection(from: "{a}", to: "{b}") {{
       commitContributionsByRepository(maxRepositories: 100) {{
-        repository {{ owner {{ login }} }}
-        contributions(first: 31) {{ nodes {{ occurredAt }} }}
+        repository {{ owner {{ login }} isPrivate }}
+        contributions(first: 31) {{ totalCount nodes {{ occurredAt }} }}
       }}
     }}"""
 
@@ -92,8 +96,7 @@ def fetch(login, token):
         scopes = r.headers.get("X-OAuth-Scopes") or "none (not a classic token)"
     if data.get("errors"):
         sys.exit(f"GraphQL error: {data['errors']}")
-    print(f"token: {data['data']['viewer']['login']} ({scopes})")
-    return data["data"]["user"]
+    return data["data"]["user"], f"{data['data']['viewer']['login']} ({scopes})"
 
 
 def summarise(user, login, org, ignore):
@@ -101,7 +104,7 @@ def summarise(user, login, org, ignore):
     cal = cc["contributionCalendar"]
     days = [d for w in cal["weeks"] for d in w["contributionDays"]]
 
-    split = {org: set(), "personal": set()}
+    split, commits = {org: set(), "personal": set()}, {}
     for key, window in user.items():
         if not key.startswith("w"):
             continue
@@ -109,6 +112,8 @@ def summarise(user, login, org, ignore):
             owner = c["repository"]["owner"]["login"].lower()
             side = org if owner == org.lower() else "personal"
             split[side].update(n["occurredAt"][:10] for n in c["contributions"]["nodes"])
+            kind = f'{side} {"private" if c["repository"]["isPrivate"] else "public"}'
+            commits[kind] = commits.get(kind, 0) + c["contributions"]["totalCount"]
     split = {side: len(dates) for side, dates in split.items()}
 
     langs = {}
@@ -128,6 +133,10 @@ def summarise(user, login, org, ignore):
         "best": best,
         "streaks": streaks(days),
         "split": split,
+        "commits": dict(sorted(commits.items())),
+        "commits_total": cc["totalCommitContributions"],
+        "restricted": cc["restrictedContributionsCount"],
+        "repos": cc["totalRepositoriesWithContributedCommits"],
         "langs": sorted(langs.items(), key=lambda kv: -kv[1])[:6],
     }
 
@@ -297,12 +306,37 @@ def render(s, org):
         (ASSETS / f"{name}.svg").write_text(out)
 
 
+def report(s, token, verbose):
+    """One line by default; a table with VERBOSE. Actions logs can be public: counts only."""
+    split = " / ".join(f"{k} {v}" for k, v in s["split"].items())
+    print(f"{token} · {s['total']} contributions · {s['active']} active days · "
+          f"split {split} days · {s['restricted']} hidden")
+    if not verbose:
+        return
+    total = sum(v for _, v in s["langs"]) or 1
+    rows = [
+        ("token", token),
+        ("contributions", f"{s['total']} in the last year, {s['active']} active days"),
+        ("hidden from token", f"{s['restricted']} (should be 0)"),
+        ("commits", f"{s['commits_total']} across {s['repos']} repos"),
+        *((f"  {k}", v) for k, v in s["commits"].items()),
+        ("split in days", split),
+        ("streaks", f"current {s['streaks'][0][0]}, longest {s['streaks'][1][0]}"),
+        ("busiest day", f"{s['best']['date']} ({s['best']['contributionCount']})"),
+        ("languages", ""),
+        *((f"  {n}", f"{100 * v / total:.1f}%") for n, v in s["langs"]),
+    ]
+    width = max(len(k) for k, _ in rows)
+    print("\n".join(f"  {k.ljust(width)}  {v}" for k, v in rows))
+
+
 def main():
     env = os.environ
     login, org = env["GH_LOGIN"], env.get("GH_ORG", "mjnlab")
     ignore = {l.strip() for l in env.get("IGNORE_LANGS", "Jupyter Notebook").split(",") if l.strip()}
-    s = summarise(fetch(login, env["GH_TOKEN"]), login, org, ignore)
-    print(f"contributions: {s['total']}, active days: {s['active']}, split in days: {s['split']}")
+    user, token = fetch(login, env["GH_TOKEN"])
+    s = summarise(user, login, org, ignore)
+    report(s, token, env.get("VERBOSE", "").lower() == "true")
     render(s, org)
     if env.get("FEED_URL"):
         try:
