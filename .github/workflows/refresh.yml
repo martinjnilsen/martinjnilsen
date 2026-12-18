@@ -28,6 +28,7 @@ jobs:
           GH_LOGIN: ${{ github.repository_owner }}
           GH_ORG: mjnlab
           FEED_URL: https://blog.mjnlab.com/feed/rss.xml
+          IGNORE_LANGS: ${{ vars.IGNORE_LANGS || 'Jupyter Notebook' }}
 
       - name: Commit if anything changed
         run: |
