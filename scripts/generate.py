@@ -27,8 +27,8 @@ MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 
 CSS = (
-    ".e{fill:#1f2328}.t{fill:#59636e}.m{fill:#8c959f}.b{fill:#eff2f5}"
-    ".c0{fill:#d1d9e0}.c1{fill:#aceebb}.c2{fill:#4ac26b}.c3{fill:#2da44e}.c4{fill:#116329}"
+    ".e{fill:#1f2328}.t{fill:#1f2328}.m{fill:#59636e}.b{fill:#eff2f5}"
+    ".c0{fill:#c8d1da}.c1{fill:#4ac26b}.c2{fill:#2da44e}.c3{fill:#1a7f37}.c4{fill:#0f5323}"
     "@media(prefers-color-scheme:dark){.e{fill:#f0f6fc}.t{fill:#c9d1d9}.m{fill:#8b949e}"
     ".b{fill:#151b23}.c0{fill:#30363d}.c1{fill:#0e4429}.c2{fill:#006d32}.c3{fill:#26a641}"
     ".c4{fill:#39d353}}"
@@ -94,9 +94,10 @@ def summarise(user, login, org, ignore):
     for repo in user["repositories"]["nodes"]:
         if repo["owner"]["login"].lower() not in (login.lower(), org.lower()):
             continue
-        for e in repo["languages"]["edges"]:
-            if e["node"]["name"] not in ignore:
-                langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"]
+        edges = [e for e in repo["languages"]["edges"] if e["node"]["name"] not in ignore]
+        size = sum(e["size"] for e in edges)
+        for e in edges:  # each repo counts once, split by its own language mix
+            langs[e["node"]["name"]] = langs.get(e["node"]["name"], 0) + e["size"] / size
 
     best = max(days, key=lambda d: d["contributionCount"])
     return {
@@ -208,11 +209,11 @@ def draw_streak(s):
 def draw_split(s, org):
     (a_name, a), (b_name, b) = s["split"].items()
     total = (a + b) or 1
-    wa = round((W - 4) * a / total, 1)
+    wa = round(W * a / total, 1)
     pct = lambda v: f"{round(100 * v / total)}%"
-    bar = (f'<rect width="{W}" height="10" rx="5" class="b"/>'
-           f'<rect width="{wa}" height="10" rx="5" class="c4"/>'
-           f'<rect x="{wa + 4}" width="{W - wa - 4}" height="10" rx="5" class="c2"/>')
+    bar = (f'<clipPath id="pill"><rect width="{W}" height="10" rx="5"/></clipPath>'
+           f'<g clip-path="url(#pill)"><rect width="{W}" height="10" class="c2"/>'
+           f'<rect width="{wa}" height="10" class="c4"/></g>')
     return svg(52,
         f'<g transform="translate(0 6)">{wipe("s", 10, 0.2, 1.1, bar)}</g>'
         + fade(0.5, text(0, 40, f"{a_name} {pct(a)}", "t", 11)
@@ -255,7 +256,7 @@ def draw_year(s):
 
 def write_blog(posts):
     clean = lambda t: t.replace("[", "").replace("]", "")
-    block = "\n".join(f"- [{clean(t)} ↗]({u}) <samp>{MONTHS[d.month - 1]} {d.year}</samp>"
+    block = "\n".join(f"- [{clean(t)}]({u}) <samp>({MONTHS[d.month - 1]} {d.year})</samp>"
                       for t, u, d in posts)
     md = README.read_text()
     new = re.sub(r"(<!-- BLOG:START -->\n).*?(\n?<!-- BLOG:END -->)",

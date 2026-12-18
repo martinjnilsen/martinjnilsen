@@ -37,9 +37,9 @@ Outside work I build apps, tools and a blog under [MJNLAB ↗](https://github.co
 <samp>latest writing</samp>
 
 <!-- BLOG:START -->
-- [Applied ML: A Beginner's Guide to Supervised Learning ↗](https://blog.mjnlab.com/posts/applied-ml-a-beginner-s-guide-to-supervised-learning) <samp>nov 2026</samp>
-- [Machine Learning: A Gentle Introduction ↗](https://blog.mjnlab.com/posts/machine-learning-a-gentle-introduction) <samp>aug 2025</samp>
-- [Vibe Coding: Fast to Build, Hard to Trust ↗](https://blog.mjnlab.com/posts/vibe-coding-fast-to-build-hard-to-trust) <samp>may 2025</samp>
+- [Applied ML: A Beginner's Guide to Supervised Learning](https://blog.mjnlab.com/posts/applied-ml-a-beginner-s-guide-to-supervised-learning) <samp>(nov 2026)</samp>
+- [Machine Learning: A Gentle Introduction](https://blog.mjnlab.com/posts/machine-learning-a-gentle-introduction) <samp>(aug 2025)</samp>
+- [Vibe Coding: Fast to Build, Hard to Trust](https://blog.mjnlab.com/posts/vibe-coding-fast-to-build-hard-to-trust) <samp>(may 2025)</samp>
 <!-- BLOG:END -->
 
 <br>
